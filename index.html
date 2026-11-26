@@ -157,6 +157,17 @@
           Beyond the predictability horizon, two physically valid trajectories can decorrelate pointwise while sharing the same governing dynamics. SFT keeps penalizing pointwise mismatch, demanding the impossible: an exact recovery of a specific trajectory rather than the correct dynamics.
         </div>
 
+        <div class="panel-pair">
+          <figure>
+            <figcaption class="panel-label is-problem"><strong>Problem.</strong> SFT fits pre-generated states \(u_k\), but is deployed on its <strong>own</strong> predictions \(\hat{u}_k\).</figcaption>
+            <img src="./static/images/sft_off_policy.webp" width="907" height="525" loading="lazy" alt="SFT trains on the reference states u_k, but the model is deployed on its own rollout, which drifts away; the states between the two are never supervised.">
+          </figure>
+          <figure>
+            <figcaption class="panel-label is-fix"><strong>Fix.</strong> The student rolls out; the solver branches \(m_k\) steps from <strong>every state it visits</strong>.</figcaption>
+            <img src="./static/images/sat_on_policy.webp" width="919" height="531" loading="lazy" alt="SaT rolls out the student; from each visited state the solver computes the target S(u_k), and the loss compares the student with it.">
+          </figure>
+        </div>
+
         <div class="insight-box">
           <p class="has-text-weight-semibold">The takeaway:</p>
           <p>Post-training for PDE-FMs should not only fit reference trajectories, but learn to recover <strong>physically meaningful dynamics</strong> from the states produced by the model's own rollout. This is what SaT does.</p>
@@ -356,7 +367,19 @@
 
         <div class="method-box">
           <h4 class="title is-5" style="margin-bottom: 0.5rem;">3. Efficient Solver Dispatch</h4>
-          <p>SaT supports two complementary vectorization strategies: <strong>solver vectorization</strong> assigns each branch to an independent solver instance and runs its full chain in parallel (works with any black-box time-stepper); <strong>state vectorization</strong> iterates over depth level \(j\) and concatenates all active branches into a single batched solver call (e.g. via <code>jax.vmap</code>; about 13&times; faster than sequential execution in our benchmark). State vectorization is the default backend.</p>
+          <p>SaT supports two complementary vectorization strategies: <strong>solver vectorization</strong> assigns each branch to an independent solver instance and runs its full chain in parallel (works with any black-box time-stepper); <strong>state vectorization</strong> iterates over depth level \(j\) and concatenates all active branches into a single batched solver call (e.g. via <code>jax.vmap</code>; 12.7&ndash;14.2&times; faster than sequential execution in our benchmark). State vectorization is the default backend.</p>
+        </div>
+
+        <div class="panel-pair">
+          <figure>
+            <figcaption class="panel-label is-problem"><strong>Problem.</strong> Branching adds \(\sum_k m_k\) solver calls per step: run one by one, they take <strong>80%+</strong> of it.</figcaption>
+            <img src="./static/images/solver_backends_time.webp" width="964" height="513" loading="lazy" alt="Solver time per training step on KF2D at 160 squared with K = 10 and m_max = 5: sequential 464 ms, solver-vectorized 102 ms (4.6 times faster), state-vectorized 33 ms (14 times faster).">
+          </figure>
+          <figure>
+            <figcaption class="panel-label is-fix"><strong>Fix.</strong> One <code>jax.vmap</code> call per depth \(j\) (<strong>14&times;</strong>): SaT costs only <strong>22%</strong> more than SFT with the same rollout.</figcaption>
+            <img src="./static/images/training_step_time.webp" width="980" height="522" loading="lazy" alt="Time per training step with PDE-S on KF2D: SFT with S = 5 takes 172 ms, SaT with K = 5 takes 210 ms (22% more), SFT with S = 15 takes 504 ms, and OPD with K = 5 takes 805 ms, 88% of it in the FM teacher.">
+          </figure>
+          <p class="panel-note">Both measured on KF2D (\(160^2\)) with batch size 4 on one NVIDIA L40S; the training-step chart uses the PDE-S student. SFT with \(S{=}15\) unrolls as many steps as SaT with \(K{=}5\) makes solver calls.</p>
         </div>
 
         <div class="method-box">

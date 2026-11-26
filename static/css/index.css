@@ -137,6 +137,68 @@ body {
   color: #1a56db;
 }
 
+/* ─── Problem / fix figure pairs (panels from the poster) ─── */
+.panel-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  background: #fff;
+  border: 1px solid #e1e4e8;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+}
+
+.panel-pair figure {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.panel-pair img {
+  width: 100%;
+  height: auto;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.panel-label {
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #333;
+}
+
+.panel-label.is-problem {
+  background: #fdeeee;
+}
+
+.panel-label.is-problem > strong:first-child {
+  color: #b42121;
+}
+
+.panel-label.is-fix {
+  background: #eaf6ee;
+}
+
+.panel-label.is-fix > strong:first-child {
+  color: #0b7a36;
+}
+
+.panel-note {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  color: #666;
+  text-align: center;
+}
+
+@media screen and (max-width: 768px) {
+  .panel-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ─── Architecture / figure containers ─── */
 .arch-diagram-container {
   background: #fafbfc;
