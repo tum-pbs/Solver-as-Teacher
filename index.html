@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="Solver-as-Teacher: Solver-Guided On-Policy Post-Training Framework for PDE Foundation Models">
+  <meta name="keywords" content="Solver-as-Teacher, SaT, PDE foundation models, on-policy distillation, post-training">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solver-as-Teacher: Solver-Guided On-Policy Post-Training for PDE Foundation Models</title>
+  <link rel="icon" type="image/svg+xml" href="./static/images/logo_mark.svg">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/bulma-carousel.min.js"></script>
+  <script src="./static/js/bulma-slider.min.js"></script>
+  <script src="./static/js/index.js"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="main navigation">
+  <div class="navbar-brand">
+    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
+      <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+    </a>
+  </div>
+  <div class="navbar-menu">
+    <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
+      <a class="navbar-item" href="https://ge.in.tum.de/about/m-eng-hao-wei-phd-candidate/">
+        <span class="icon"><i class="fas fa-home"></i></span>
+      </a>
+      <div class="navbar-item has-dropdown is-hoverable">
+        <a class="navbar-link">More Research</a>
+        <div class="navbar-dropdown">
+          <a class="navbar-item" href="https://ge.in.tum.de/publications/">Physics-based simulation group</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero sat-hero">
+  <div class="hero-body">
+    <div class="container is-max-widescreen">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <div class="sat-title-row">
+            <img class="sat-logo" src="./static/images/logo_mark.svg" alt="Solver-as-Teacher logo">
+            <h1 class="title is-1 publication-title">Solver-as-Teacher: Solver-Guided On-Policy Post-Training Framework for PDE Foundation Models</h1>
+          </div>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="https://ge.in.tum.de/about/m-eng-hao-wei-phd-candidate/">Hao Wei</a><sup>1</sup>,</span>
+            <span class="author-block">
+              <a href="https://shangzhel.github.io/">Shangzhe Li</a><sup>2</sup>,</span>
+            <span class="author-block">
+              <a href="https://ge.in.tum.de/about/n-thuerey/">Nils Thuerey</a><sup>1,3</sup></span>
+          </div>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><sup>1</sup>Technical University of Munich</span> &nbsp;
+            <span class="author-block"><sup>2</sup>UNC Chapel Hill</span> &nbsp;
+            <span class="author-block"><sup>3</sup>Munich Center for Machine Learning</span>
+          </div>
+          <div class="is-size-6 publication-venue" style="margin: 0.5rem auto;">NeurIPS 2026</div>
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- TODO(before release): once the arXiv identifier is known, replace this block with
+              <a href="https://arxiv.org/abs/XXXX.XXXXX" class="external-link button is-normal is-rounded is-dark">
+                <span class="icon"><i class="ai ai-arxiv"></i></span><span>arXiv</span>
+              </a>
+              -->
+              <span class="link-block">
+                <span class="button is-normal is-rounded is-dark" aria-disabled="true" style="opacity: 0.55; cursor: default;">
+                  <span class="icon"><i class="ai ai-arxiv"></i></span><span>arXiv (coming soon)</span>
+                </span>
+              </span>
+              <span class="link-block">
+                <a href="https://github.com/tum-pbs/Solver-as-Teacher" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fab fa-github"></i></span><span>Code</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://huggingface.co/datasets/thuerey-group/Solver-as-Teacher" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-database"></i></span><span>Data &amp; Weights</span>
+                </a>
+              </span>
+            </div>
+          </div>
+
+          <div class="sat-hero-banner">
+            <img src="./static/images/overview.png" alt="Solver-as-Teacher pipeline overview">
+            <p class="sat-hero-caption">
+              <strong>SaT pipeline.</strong> The student rolls out autoregressively; the numerical solver branches multi-step correction targets from each student-visited state; the student is updated against these solver corrections.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TL;DR -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <div class="content has-text-justified">
+          <p><strong>Solver-as-Teacher (SaT)</strong> turns post-training of PDE foundation models from offline trajectory fitting into <em>on-policy solver-guided correction</em>: the student rolls out on its own, a numerical solver branches multi-step correction targets from each visited state, and the student learns to correct its own rollout dynamics. Across <strong>7 PDE benchmarks</strong> and <strong>6 pretrained backbones</strong>, a SaT variant achieves the lowest 50-step rollout RMSE in <strong>23 of 24 in-distribution model&ndash;task pairs</strong>, and SaT-0 the lowest cross-model RMSE on <strong>all 7 out-of-distribution (OOD) parameter-shift tasks</strong>. The best SaT variant reduces cross-model RMSE over supervised fine-tuning (SFT) by up to <strong>90%</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider">
+
+<!-- ABSTRACT -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>PDE foundation models (PDE-FMs) promise general-purpose surrogate simulation, yet deploying a pretrained model to a new physical regime inevitably introduces distribution mismatch, demanding task-specific post-training. The dominant approach, supervised fine-tuning (SFT), is fundamentally <em>off-policy</em>: the model trains on pre-generated states but is evaluated autoregressively on its own. In chaotic regimes, this mismatch is catastrophic as per-step errors compound exponentially along the Lyapunov spectrum, and exact pointwise trajectory matching beyond the predictability horizon becomes an ill-posed training signal.</p>
+          <p>To resolve this, we introduce <strong>Solver-as-Teacher (SaT)</strong>, an on-policy post-training framework for PDE-FMs. During training, the student rolls out autoregressively; a numerical solver branches multi-step correction targets from each student-visited state; and the student is updated against these solver corrections, learning to correct its own rollout dynamics. We instantiate SaT in a unified post-training suite with SFT, physics-informed temporal alignment, and learned-teacher on-policy distillation. Across <strong>seven 2D/3D PDE benchmarks and six pretrained PDE-FMs</strong>, SaT variants achieve the lowest 50-step rollout RMSE in <strong>23 of 24</strong> in-distribution model&ndash;task pairs. The best SaT variant reduces RMSE over SFT up to <strong>90.0%</strong>, and SaT gives the lowest RMSE on all seven OOD parameter-shift benchmarks.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider">
+
+<!-- MOTIVATION -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Why SFT Fails on PDE Foundation Models</h2>
+        <div class="content has-text-justified">
+          <p>A PDE foundation model is a learned time-stepper \(\mathcal{G}_\theta\colon u(t)\mapsto u(t{+}\Delta t)\), composed autoregressively at inference. Standard supervised fine-tuning trains \(\mathcal{G}_\theta\) on pre-generated reference trajectories &mdash; a <em>fixed</em>, off-policy state distribution. We identify <strong>three failure modes</strong> that emerge when this off-policy training meets a chaotic, autoregressive deployment.</p>
+        </div>
+
+        <div class="challenge-item">
+          <strong>F1. Distribution mismatch.</strong>
+          The model trains on states drawn from a clean reference trajectory but is rolled out on states produced by its own previous predictions. As errors accumulate, the visited state distribution drifts away from the training distribution &mdash; exactly the regime where the model has not been supervised.
+        </div>
+        <div class="challenge-item">
+          <strong>F2. Lyapunov error amplification.</strong>
+          In chaotic systems, per-step errors are amplified as \({\sim}e^{\Lambda_{\max} k \Delta t}\) along the rollout. Small SFT residuals at \(k{=}1\) become arbitrarily large trajectory-level deviations at \(k{=}50\), so trajectories drift off the physical solution manifold and corrupt attractor statistics.
+        </div>
+        <div class="challenge-item">
+          <strong>F3. Ill-posed pointwise targets.</strong>
+          Beyond the predictability horizon, two physically valid trajectories can decorrelate pointwise while sharing the same governing dynamics. SFT keeps penalizing pointwise mismatch, demanding the impossible: an exact recovery of a specific trajectory rather than the correct dynamics.
+        </div>
+
+        <div class="insight-box">
+          <p class="has-text-weight-semibold">The takeaway:</p>
+          <p>Post-training for PDE-FMs should not only fit reference trajectories, but learn to recover <strong>physically meaningful dynamics</strong> from the states produced by the model's own rollout. This is what SaT does.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider">
+
+<!-- METHOD -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Methodology of SaT</h2>
+        <div class="content has-text-justified">
+          <p>At every training iteration: (1) the student rolls out \(K\) steps autoregressively from \(u_0\) producing \(\hat{u}_1,\dots,\hat{u}_K\); (2) the numerical solver \(\mathcal{S}\) branches forward \(m_k\) steps from each visited state \(\hat{u}_k\) producing per-state correction targets \(\mathcal{S}^j(\hat{u}_k)\); (3) the student is updated to minimize the discrepancy between its rollout predictions and the solver-induced dynamics. The teacher is a black-box oracle: no gradient flows through it, so the solver does not need to be differentiable.</p>
+        </div>
+
+        <div class="arch-diagram-container">
+          <img src="./static/images/overview.png" alt="SaT pipeline: rollout, multi-step solver branching, and two vectorization strategies.">
+          <p class="is-size-7 has-text-grey has-text-centered" style="margin-top: 0.75rem;">
+            <strong>Figure 1.</strong> <em>Left:</em> the student rolls out on-policy states from \(u_0\); the solver branches multi-step targets \(\mathcal{S}^j(\hat{u}_k)\) from each visited state.
+            <em>Center:</em> the unified loss combines an on-policy <strong>dynamics</strong> term (student vs. solver chains) with an off-policy <strong>anchor</strong> term (student vs. reference trajectory).
+            <em>Right:</em> two vectorization strategies &mdash; <em>solver vectorization</em> (one instance per branch) and <em>state vectorization</em> (one batched solver call per depth level).
+          </p>
+        </div>
+
+        <!-- Interactive: multi-step solver branching + vectorization
+             (commented out — replaced by gradient training flow below)
+        <div class="sat-dispatch" id="sat-dispatch-demo">
+          <div class="rebase-header">
+            <p class="rebase-kicker">Interactive: multi-step branching &amp; dispatch</p>
+            <h3 class="title is-4">Rollout, Branch, Vectorize</h3>
+            <p>Pick a rollout horizon \(K\) and a lookahead depth \(m_{\max}\). For each student-visited state \(\hat{u}_k\), the solver branches forward \(m_k=\min(m_{\max},\,K{-}k)\) steps &mdash; the natural &ldquo;truncate&rdquo; strategy used in the code. Then choose how those branches are dispatched: as one batched call per <em>depth</em> (state vectorization, default, ~13&times; faster) or as one solver instance per <em>branch</em> running its full chain (solver vectorization, no batched solver needed). Step through the dispatches to see exactly which solver targets are computed together.</p>
+          </div>
+
+          <div class="sat-controls">
+            <div class="sat-slider-row">
+              <label for="dsp-K">Rollout horizon \(K\) &nbsp; <output id="dsp-K-val">6</output></label>
+              <input id="dsp-K" type="range" min="3" max="8" value="6">
+            </div>
+            <div class="sat-slider-row">
+              <label for="dsp-M">Lookahead \(m_{\max}\) &nbsp; <output id="dsp-M-val">3</output></label>
+              <input id="dsp-M" type="range" min="1" max="5" value="3">
+            </div>
+            <div class="sat-toggle-group" role="group" aria-label="Vectorization strategy">
+              <button class="sat-mode-btn is-active" type="button" data-mode="state">
+                <span class="sat-mode-title">State vectorization</span>
+                <span class="sat-mode-sub">batch by depth \(j\) &mdash; \(m_{\max}\) dispatches</span>
+              </button>
+              <button class="sat-mode-btn" type="button" data-mode="solver">
+                <span class="sat-mode-title">Solver vectorization</span>
+                <span class="sat-mode-sub">one worker per branch \(k\) &mdash; \(K\) parallel chains</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sat-step-row">
+            <button id="dsp-prev" type="button" aria-label="Previous dispatch">&lsaquo; Prev</button>
+            <button id="dsp-play" type="button" aria-label="Play / pause">&#9658; Play</button>
+            <button id="dsp-next" type="button" aria-label="Next dispatch">Next &rsaquo;</button>
+            <button id="dsp-reset" type="button" aria-label="Reset">Reset</button>
+            <output id="dsp-step-label">Dispatch 1 / 3 &mdash; depth j=1</output>
+          </div>
+
+          <div class="sat-canvas" id="dsp-canvas" aria-label="Solver branching grid"></div>
+
+          <div class="sat-legend">
+            <span><span class="dot dot-student"></span> student state \(\hat{u}_k\)</span>
+            <span><span class="dot dot-solver"></span> solver target \(\mathcal{S}^j(\hat{u}_k)\)</span>
+            <span><span class="dot dot-active"></span> in current dispatch</span>
+            <span><span class="dot dot-done"></span> already computed</span>
+          </div>
+
+          <div class="sat-stats">
+            <div><span>\(m_k\) schedule</span><strong id="dsp-mks">3, 3, 3, 3, 2, 1</strong></div>
+            <div><span>solver targets total</span><strong id="dsp-total">15</strong></div>
+            <div><span>dispatch count</span><strong id="dsp-count">3</strong></div>
+            <div><span>batch sizes</span><strong id="dsp-batches">6B &middot; 5B &middot; 4B</strong></div>
+          </div>
+        </div>
+        end of dispatch demo comment -->
+
+        <!-- Interactive: gradient training flow -->
+        <div class="sat-gradient" id="sat-gradient-demo">
+          <div class="rebase-header">
+            <p class="rebase-kicker">Interactive: gradient training flow</p>
+            <h3 class="title is-4">Loss Pairings &amp; Gradient Depth</h3>
+            <p>Each solver target \(\mathcal{S}^j(\hat{u}_k)\) is compared against the student&rsquo;s own prediction \(\hat{u}_{k+j}\) &mdash; not the state directly below it, but the one <em>diagonally</em> to the right. This diagonal connection is the key: the index formula <code>state_idx = k + j</code> means deeper branches train <em>further-ahead</em> student predictions. Toggle between <strong>BPTT</strong> (full gradient chain, depth <em>k+j</em> Jacobians) and <strong>DAgger/detach</strong> (detached rollout, depth-1 re-forward) to see how gradient information flows.</p>
+          </div>
+
+          <div class="sat-controls">
+            <div class="sat-slider-row">
+              <label for="grad-K">Rollout horizon \(K\) &nbsp; <output id="grad-K-val">6</output></label>
+              <input id="grad-K" type="range" min="3" max="8" value="6">
+            </div>
+            <div class="sat-slider-row">
+              <label for="grad-M">Lookahead \(m_{\max}\) &nbsp; <output id="grad-M-val">3</output></label>
+              <input id="grad-M" type="range" min="1" max="5" value="3">
+            </div>
+            <div class="sat-grad-toggle-group" role="group" aria-label="Gradient mode">
+              <button class="sat-grad-btn is-active" type="button" data-mode="bptt">
+                <span class="sat-grad-title">BPTT</span>
+                <span class="sat-grad-sub">full gradient chain &mdash; depth = k+j Jacobians</span>
+              </button>
+              <button class="sat-grad-btn" type="button" data-mode="dagger">
+                <span class="sat-grad-title">DAgger/detach</span>
+                <span class="sat-grad-sub">detached rollout &mdash; depth = 1, re-forward</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sat-step-row">
+            <button id="grad-prev" type="button" aria-label="Previous branch">&lsaquo; Prev</button>
+            <button id="grad-play" type="button" aria-label="Play / pause">&#9658; Play</button>
+            <button id="grad-next" type="button" aria-label="Next branch">Next &rsaquo;</button>
+            <button id="grad-reset" type="button" aria-label="Show all">All</button>
+            <output id="grad-step-label">All branches &middot; 15 loss terms</output>
+          </div>
+
+          <div class="sat-canvas" id="grad-canvas" aria-label="Gradient training flow diagram"></div>
+
+          <div class="sat-legend">
+            <span><span class="dot dot-student"></span> student state \(\hat{u}_k\)</span>
+            <span><span class="dot dot-solver"></span> solver target \(\mathcal{S}^j(\hat{u}_k)\)</span>
+            <span><span class="dot dot-loss"></span> loss pairing \(\ell(\hat{u}_{k{+}j},\,\mathcal{S}^j(\hat{u}_k))\)</span>
+            <span><span class="dot dot-grad"></span> gradient flow (BPTT)</span>
+            <span><span class="dot dot-detach"></span> detached (DAgger)</span>
+          </div>
+
+          <div class="sat-stats" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <div><span>solver targets total</span><strong id="grad-solver-total">15</strong></div>
+            <div><span>gradient depth</span><strong id="grad-depth">BPTT depth 1–6 Jacobians</strong></div>
+            <div>
+              <span>loss terms</span>
+              <strong id="grad-terms">15 / 15 active</strong>
+              <div class="sat-grad-weights" id="grad-weights"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive: alpha slider
+             (commented out — the alpha spectrum is explained in the unified loss section)
+        -->
+        <!--
+        <div class="rebase-interactive" id="alpha-demo">
+          <div class="rebase-header">
+            <p class="rebase-kicker">Interactive: the SaT loss spectrum</p>
+            <h3 class="title is-4">From On-Policy Solver Correction to Off-Policy Reference Anchor</h3>
+            <p>The unified loss interpolates between the on-policy dynamics term (<em>solver corrections from student states</em>) and the off-policy anchor term (<em>reference trajectory</em>) via a single coefficient \(\alpha\in[0,1]\). Slide \(\alpha\) to see which method variant you get.</p>
+          </div>
+
+          <div class="rebase-control-bar" role="group" aria-label="Alpha coefficient">
+            <div class="rebase-angle-buttons" aria-label="SaT presets">
+              <button class="rebase-angle is-active" type="button" data-alpha="0">SaT-0</button>
+              <button class="rebase-angle" type="button" data-alpha="0.5">SaT-.5</button>
+              <button class="rebase-angle" type="button" data-alpha="1">SaT-1</button>
+            </div>
+            <label class="rebase-slider-label" for="alpha-slider">Anchor weight \(\alpha\)</label>
+            <input id="alpha-slider" class="rebase-slider" type="range" min="0" max="100" step="1" value="0">
+            <output id="alpha-output" for="alpha-slider">0.00</output>
+          </div>
+
+          <div class="loss-eq-card">
+            $$\mathcal{L} \;=\; \underbrace{(1{-}\alpha)\,\frac{1}{W_{\mathrm{dyn}}}\sum_{k,j}\gamma^{k}\lambda^{j-1}\,\ell\!\bigl(\hat{u}_{k+j},\,\mathcal{S}^{j}(\hat{u}_k)\bigr)}_{\text{on-policy dynamics loss}} \;+\; \underbrace{\frac{\alpha}{W_{\mathrm{anchor}}}\sum_{k}\gamma^{k}\,\ell\!\bigl(\hat{u}_{k+1},\,u^{\mathrm{ref}}_{k+1}\bigr)}_{\text{off-policy anchor loss}}$$
+          </div>
+
+          <div class="alpha-summary">
+            <div class="alpha-mix-row">
+              <div class="alpha-mix-segment" id="alpha-dyn-seg">
+                <span class="alpha-mix-label">Dynamics (on-policy)</span>
+                <span class="alpha-mix-value" id="alpha-dyn-val">100%</span>
+              </div>
+              <div class="alpha-mix-segment alpha-mix-segment-anchor" id="alpha-anchor-seg">
+                <span class="alpha-mix-label">Anchor (off-policy)</span>
+                <span class="alpha-mix-value" id="alpha-anchor-val">0%</span>
+              </div>
+            </div>
+            <p class="alpha-explainer" id="alpha-explainer">
+              <strong>SaT-0 &mdash; pure on-policy solver correction.</strong> The student learns exclusively from the teacher's evaluation of its own states. Best on 6 of 7 in-distribution tasks and all 7 OOD tasks.
+            </p>
+          </div>
+        </div>
+        end of alpha slider comment -->
+
+        <div class="method-box">
+          <h4 class="title is-5" style="margin-bottom: 0.5rem;">1. On-Policy Rollout</h4>
+          <p>At each iteration the student generates \(\hat{u}_1,\dots,\hat{u}_K\) from \(u_0\) by chained forward passes of \(\mathcal{G}_\theta\). During training the horizon \(K\) grows on a curriculum. Backpropagation through time (BPTT) provides inter-step gradient signal, so a parameter change at step 0 affects the loss at step \(K\). The DAgger/detach mode gives up this signal for memory that stays constant in \(K\).</p>
+        </div>
+
+        <div class="method-box">
+          <h4 class="title is-5" style="margin-bottom: 0.5rem;">2. Multi-Step Solver Branching</h4>
+          <p>From each visited state \(\hat{u}_k\) the solver computes a chain of targets \(\mathcal{S}^{j}(\hat{u}_k)\) for \(j=1,\dots,m_k\), with the natural truncation \(m_k=\min(m_{\max},\,K-k)\). Longer lookahead is used early (where the student is still close to the manifold), shorter near the end (where drift has already accumulated). The solver is treated as a black-box oracle &mdash; no gradient flows through \(\mathcal{S}\).</p>
+        </div>
+
+        <div class="method-box">
+          <h4 class="title is-5" style="margin-bottom: 0.5rem;">3. Efficient Solver Dispatch</h4>
+          <p>SaT supports two complementary vectorization strategies: <strong>solver vectorization</strong> assigns each branch to an independent solver instance and runs its full chain in parallel (works with any black-box time-stepper); <strong>state vectorization</strong> iterates over depth level \(j\) and concatenates all active branches into a single batched solver call (e.g. via <code>jax.vmap</code>; about 13&times; faster than sequential execution in our benchmark). State vectorization is the default backend.</p>
+        </div>
+
+        <div class="method-box">
+          <h4 class="title is-5" style="margin-bottom: 0.5rem;">4. Unified Training Objective</h4>
+          <p>The loss interpolates between an on-policy dynamics term and an off-policy anchor term:</p>
+          <div class="equation-highlight">
+            $$\mathcal{L} \;=\; (1{-}\alpha)\,\mathcal{L}_{\mathrm{dyn}}\;+\;\alpha\,\mathcal{L}_{\mathrm{anchor}}, \qquad \mathcal{L}_{\mathrm{dyn}} \;=\; \frac{1}{W_{\mathrm{dyn}}}\sum_{k=0}^{K-1}\sum_{j=1}^{m_k}\gamma^{k}\lambda^{j-1}\,\ell\bigl(\hat{u}_{k+j},\,\mathcal{S}^{j}(\hat{u}_k)\bigr)$$
+          </div>
+          <p>Here \(\hat{u}_0=u_0\), \(\gamma,\lambda\in(0,1]\) decay the weights with the rollout position and the branch depth, and \(W_{\mathrm{dyn}}\) is the sum of the weights. \(\mathcal{L}_{\mathrm{anchor}}\) compares the rollout with the reference trajectory.</p>
+          <p>\(\alpha=0\) is <strong>SaT-0</strong>, pure on-policy solver correction; \(\alpha=0.5\) is <strong>SaT-.5</strong>; and \(\alpha=1\) is <strong>SaT-1</strong>, unrolled supervised fine-tuning with no on-policy correction signal. We recommend SaT-0 as the default, especially for chaotic systems. The per-step loss combines a pointwise \(L^2\) error and a Sobolev \(H^s\) spectral term, computed via Parseval's identity:</p>
+          <div class="equation-highlight">
+            $$\ell(\hat{u}, u^{\mathcal{S}}) \;=\; \beta_1\,\|\hat{u} - u^{\mathcal{S}}\|_{L^2(\Omega)}^2 \;+\; \beta_2\sum_{\mathbf{k}} (1 + |\mathbf{k}|^2)^s\bigl|\hat{f}(\mathbf{k}) - \hat{f}^{\mathcal{S}}(\mathbf{k})\bigr|^2$$
+          </div>
+          <p>where \(\hat{f},\hat{f}^{\mathcal{S}}\) are the orthonormal Fourier coefficients of the student and solver outputs and \(\mathbf{k}\) is the normalized frequency in cycles per grid cell (\(|k_i|\le 1/2\)). In the code both terms are averaged over the grid and the channels.</p>
+        </div>
+
+        <div class="insight-box">
+          <p class="has-text-weight-semibold">Mechanism, in one sentence:</p>
+          <p>SaT converts post-training from <em>static trajectory fitting</em> into <em>solver-guided correction of the model's own rollout dynamics</em> &mdash; supervision is provided exactly where the student actually goes, by a teacher that follows the governing PDE up to discretization and time-stepping error.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider">
+
+<!-- POST-TRAINING SUITE -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">A Unified Post-Training Suite</h2>
+        <div class="content has-text-justified">
+          <p>SaT is one element of a unified suite that instantiates four complementary post-training objectives within the <em>same</em> trainer, configuration, and evaluation engine &mdash; differing only in the teacher and the loss. This enables the first systematic comparison of post-training strategies for PDE-FMs.</p>
+        </div>
+        <div class="model-table-wrapper">
+          <table class="table is-fullwidth">
+            <thead>
+              <tr><th>Method</th><th>Teacher</th><th>Policy</th><th>Signal</th><th>SaT loss case</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>SFT</strong></td><td>Reference trajectories</td><td>Off-policy</td><td>Single-step loss to the reference state</td><td>&mdash;</td></tr>
+              <tr><td><strong>PITA</strong></td><td>PDE residuals (self-supervised)</td><td>On-policy</td><td>PDE residuals of the student's own rollout</td><td>&mdash;</td></tr>
+              <tr><td><strong>OPD</strong></td><td>Frozen, fine-tuned larger FM</td><td>On-policy</td><td>Teacher predictions at student-visited states</td><td>&mdash;</td></tr>
+              <tr style="font-weight:bold; background:#f0f7ff;"><td>SaT-1</td><td>Reference trajectories</td><td>Off-policy targets</td><td>Unrolled SFT against the reference trajectory</td><td>\(\alpha=1\)</td></tr>
+              <tr style="font-weight:bold; background:#f0f7ff;"><td>SaT-.5</td><td>Numerical solver + reference</td><td>Mixed</td><td>Solver correction + reference anchor</td><td>\(\alpha=0.5\)</td></tr>
+              <tr style="font-weight:bold; background:#f0f7ff;"><td>SaT-0</td><td>Numerical solver</td><td>On-policy</td><td>Solver correction at student-visited states</td><td>\(\alpha=0\)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider">
+
+<!-- RESULTS -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Results</h2>
+
+        <h3 class="title is-4">Setup</h3>
+        <div class="content has-text-justified">
+          <p>Seven PDE tasks &mdash; <strong>Burgers2D, KS2D, KF2D</strong> (\(160^2\) on \([0,2\pi]^2\)) and <strong>Burgers3D, KS3D, KF3D, DT3D</strong> (\(64^3\) on \([0,2\pi]^3\)) &mdash; covering shocks, spatiotemporal chaos, forced turbulence, and decaying turbulence. Six pretrained PDE-FM backbones: <strong>PDE-S</strong> (Swin U-Net), <strong>MPP-B</strong> (axial ViT), <strong>DPOT-Ti</strong> (AFNO), <strong>Poseidon-T</strong> (SwinV2), <strong>P3D-S</strong> (Conv3D + windowed Transformer), <strong>MORPH-Ti</strong> (4D axial attention). All methods share the same trainer and evaluation engine, and every model is scored on 50-step autoregressive rollouts. The teacher solver is <strong>Exponax</strong>, a JAX-based ETDRK pseudo-spectral solver bridged into the PyTorch training loop. A second solver family, the finite-volume solver <strong>PICT</strong>, is used for wall-bounded turbulent channel flow (<strong>TCF3D</strong>).</p>
+        </div>
+
+        <h3 class="title is-4">In-Distribution: SaT Dominates Long Rollouts</h3>
+        <div class="content has-text-justified">
+          <p>Across 24 model&ndash;task pairs (12 in 2D, 12 in 3D), a SaT variant achieves the best per-model 50-step rollout RMSE in <strong>23 of 24</strong> cases; the exception is MORPH-Ti on DT3D, where OPD is slightly lower. On the cross-model aggregate, <strong>SaT-0 is best on 6 of 7 tasks</strong>, with SaT-.5 marginally better on KS3D (0.2211 vs. 0.2238). Relative to SFT the best SaT variant reduces cross-model RMSE by up to <strong>68.8% on 2D</strong> (Burgers2D) and up to <strong>90.0% on 3D</strong> (KS3D).</p>
+        </div>
+        <div class="content has-text-justified">
+          <p><strong>How much comes from the solver?</strong> Unrolled training (SaT-1) accounts for most of the improvement over SFT. Replacing its reference targets with solver targets (SaT-0) lowers RMSE further in <strong>22 of 24</strong> model&ndash;task pairs and on every task's cross-model mean, by 2.4% (Burgers3D) to 22.6% (KS3D). SaT-0 is the best method in 9 of 12 3D pairs; SaT-.5 is the best in 6 of 12 2D pairs, where the reference trajectory stays informative for longer.</p>
+        </div>
+        <div class="result-figure">
+          <img src="./static/images/2d_rmse_cross_model.png" alt="In-distribution 2D rollout RMSE across architectures.">
+          <div class="caption">In-distribution rollout RMSE on 2D tasks averaged across four architectures.</div>
+        </div>
+        <div class="result-figure">
+          <img src="./static/images/3d_rmse_cross_model.png" alt="In-distribution 3D rollout RMSE across architectures.">
+          <div class="caption">In-distribution rollout RMSE on 3D tasks averaged across three architectures. SaT-0 achieves the lowest cross-model RMSE on six of seven tasks; SaT-.5 is best on KS3D.</div>
+        </div>
+
+        <h3 class="title is-4">Cross-Model Aggregate Diagnostics (50-Step Rollout)</h3>
+        <div class="content has-text-justified">
+          <p>RMSE, mean &plusmn; std across evaluated architectures (4 for 2D, 3 for 3D); lower is better. Best per row <strong>bolded</strong>. PITA does not support 3D tasks (&ndash;&ndash;).</p>
+        </div>
+        <div class="model-table-wrapper numeric">
+          <table class="table is-fullwidth">
+            <thead>
+              <tr><th>Task</th><th>SFT</th><th>PITA</th><th>OPD</th><th>SaT-1</th><th>SaT-.5</th><th>SaT-0</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Burgers2D</td><td>0.0378 &plusmn; 0.0298</td><td>0.0232 &plusmn; 0.0172</td><td>0.0193 &plusmn; 0.0096</td><td>0.0138 &plusmn; 0.0038</td><td>0.0141 &plusmn; 0.0097</td><td><strong>0.0118 &plusmn; 0.0040</strong></td></tr>
+              <tr><td>KF2D</td><td>0.9023 &plusmn; 0.4394</td><td>0.8017 &plusmn; 0.2627</td><td>0.7845 &plusmn; 0.2827</td><td>0.5884 &plusmn; 0.2246</td><td>0.7554 &plusmn; 0.3107</td><td><strong>0.5409 &plusmn; 0.2089</strong></td></tr>
+              <tr><td>KS2D</td><td>0.1187 &plusmn; 0.0784</td><td>0.1084 &plusmn; 0.0545</td><td>0.1016 &plusmn; 0.0422</td><td>0.0913 &plusmn; 0.0460</td><td>0.0844 &plusmn; 0.0489</td><td><strong>0.0841 &plusmn; 0.0419</strong></td></tr>
+              <tr><td>Burgers3D</td><td>0.0154 &plusmn; 0.0042</td><td>&ndash;&ndash;</td><td>0.0109 &plusmn; 0.0012</td><td>0.0082 &plusmn; 0.0015</td><td>0.0091 &plusmn; 0.0016</td><td><strong>0.0080 &plusmn; 0.0014</strong></td></tr>
+              <tr><td>KF3D</td><td>0.6987 &plusmn; 0.7455</td><td>&ndash;&ndash;</td><td>0.1423 &plusmn; 0.0143</td><td>0.1366 &plusmn; 0.0115</td><td>0.1328 &plusmn; 0.0136</td><td><strong>0.1292 &plusmn; 0.0155</strong></td></tr>
+              <tr><td>KS3D</td><td>2.2190 &plusmn; 2.8475</td><td>&ndash;&ndash;</td><td>0.3768 &plusmn; 0.2084</td><td>0.2893 &plusmn; 0.1132</td><td><strong>0.2211 &plusmn; 0.0310</strong></td><td>0.2238 &plusmn; 0.0440</td></tr>
+              <tr><td>DT3D</td><td>0.2554 &plusmn; 0.2923</td><td>&ndash;&ndash;</td><td>0.0398 &plusmn; 0.0171</td><td>0.0358 &plusmn; 0.0141</td><td>0.0374 &plusmn; 0.0147</td><td><strong>0.0304 &plusmn; 0.0091</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="title is-4">Out-of-Distribution Zero-Shot: SaT Generalizes to Shifted Physics</h3>
+        <div class="content has-text-justified">
+          <p>We perturb physical parameters: stronger nonlinear coupling for KS, stronger turbulence for KF, higher viscosity for DT3D, weakened diffusion and convection for Burgers. <strong>SaT-0 achieves the lowest cross-model RMSE on all 7 OOD tasks</strong>, with the largest gains in 3D: <strong>81.9% on KF3D-OOD, 92.8% on KS3D-OOD, 85.1% on DT3D-OOD</strong> relative to SFT. The models are not retrained: they are post-trained on the original parameters only. During that training the student sees its own rollout states, including states that have drifted from the reference data, and the solver provides dynamically consistent supervision at each of them.</p>
+        </div>
+        <div class="model-table-wrapper numeric">
+          <table class="table is-fullwidth">
+            <thead>
+              <tr><th>Task</th><th>SFT</th><th>PITA</th><th>OPD</th><th>SaT-1</th><th>SaT-.5</th><th>SaT-0</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Burgers2D-OOD</td><td>0.0856 &plusmn; 0.0157</td><td>0.0770 &plusmn; 0.0079</td><td>0.0738 &plusmn; 0.0016</td><td>0.0727 &plusmn; 0.0014</td><td>0.0728 &plusmn; 0.0021</td><td><strong>0.0723 &plusmn; 0.0010</strong></td></tr>
+              <tr><td>KS2D-OOD</td><td>0.1373 &plusmn; 0.0310</td><td>0.1200 &plusmn; 0.0347</td><td>0.1262 &plusmn; 0.0282</td><td>0.1251 &plusmn; 0.0307</td><td>0.1069 &plusmn; 0.0261</td><td><strong>0.1060 &plusmn; 0.0175</strong></td></tr>
+              <tr><td>KF2D-OOD</td><td>2.4524 &plusmn; 0.2899</td><td>2.4685 &plusmn; 0.2256</td><td>2.4226 &plusmn; 0.2118</td><td>2.3316 &plusmn; 0.1738</td><td>2.4989 &plusmn; 0.2597</td><td><strong>2.2652 &plusmn; 0.2140</strong></td></tr>
+              <tr><td>Burgers3D-OOD</td><td>0.0175 &plusmn; 0.0024</td><td>&ndash;&ndash;</td><td>0.0143 &plusmn; 0.0020</td><td>0.0131 &plusmn; 0.0012</td><td>0.0141 &plusmn; 0.0020</td><td><strong>0.0129 &plusmn; 0.0010</strong></td></tr>
+              <tr><td>KF3D-OOD</td><td>1.0658 &plusmn; 1.1758</td><td>&ndash;&ndash;</td><td>0.2021 &plusmn; 0.0056</td><td>0.1988 &plusmn; 0.0042</td><td>0.1963 &plusmn; 0.0049</td><td><strong>0.1929 &plusmn; 0.0045</strong></td></tr>
+              <tr><td>KS3D-OOD</td><td>2.6798 &plusmn; 3.5134</td><td>&ndash;&ndash;</td><td>0.2897 &plusmn; 0.0961</td><td>0.2004 &plusmn; 0.0188</td><td>0.1956 &plusmn; 0.0168</td><td><strong>0.1920 &plusmn; 0.0226</strong></td></tr>
+              <tr><td>DT3D-OOD</td><td>0.2487 &plusmn; 0.2838</td><td>&ndash;&ndash;</td><td>0.0435 &plusmn; 0.0114</td><td>0.0425 &plusmn; 0.0063</td><td>0.0432 &plusmn; 0.0076</td><td><strong>0.0370 &plusmn; 0.0028</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="result-figure">
+          <img src="./static/images/2d_rmse_cross_model_std.png" alt="OOD 2D RMSE across architectures.">
+          <div class="caption">Zero-shot OOD RMSE on 2D tasks (perturbed physical parameters), averaged across four architectures.</div>
+        </div>
+        <div class="result-figure">
+          <img src="./static/images/3d_ood_rmse_cross_model_std.png" alt="OOD 3D RMSE across architectures.">
+          <div class="caption">Zero-shot OOD RMSE on 3D tasks, averaged across three architectures. SaT-0 has the lowest cross-model RMSE on all seven OOD tasks.</div>
+        </div>
+
+        <h3 class="title is-4">SaT Rescues Temporally Under-Specified Backbones</h3>
+        <div class="content has-text-justified">
+          <p>The gains are <em>largest</em> for backbones whose temporal signal is weakest under SFT. <strong>P3D-S</strong> is a single-frame transformer with no temporal-history input or encoding &mdash; the weakest 3D model under SFT on all four tasks. With SaT-0 it becomes the best 3D model on Burgers3D and DT3D, with up to <strong>97.4% RMSE reduction</strong> (DT3D: 0.6687 &rarr; 0.0175). SaT-0 reduces KF3D RMSE by 91.6% (1.7530 &rarr; 0.1478) and SaT-.5 reduces KS3D RMSE by 95.9% (6.2459 &rarr; 0.2534). The 2D sibling PDE-S shows the same pattern, with up to 73.1% on Burgers2D. Visually, SFT collapses to diffuse or sparse fields; SaT-0 recovers coherent volumetric structure aligned with the solver reference.</p>
+        </div>
+        <div class="result-figure">
+          <img src="./static/images/paper_fields_3d_grid.webp" alt="Volumetric fields after 50 autoregressive rollout steps.">
+          <div class="caption"><strong>Volumetric fields after 50 autoregressive rollout steps.</strong> Left block: DPOT-Ti on DT3D and KS3D. Right block: P3D-S on Burgers3D and KF3D. SFT collapses to diffuse, sparse, or underdeveloped structures; OPD partially improves morphology but can still miss the solver reference; SaT-0 recovers coherent volumetric structure closely matching the reference.</div>
+        </div>
+
+        <h3 class="title is-4">On-Policy Correction Removes Architecture-Specific Artifacts</h3>
+        <div class="content has-text-justified">
+          <p>Beyond aggregate metrics, on-policy solver correction <em>repairs</em> failure modes that are architectural fingerprints. <strong>MPP-B</strong>'s SFT predictions show a pronounced \(10\times10\) grid of blocky artifacts &mdash; an architectural fingerprint of its independent per-patch sparse output projection, which reconstructs each patch without cross-patch convolution or overlap. SFT exacerbates this because the model never sees its own patchwise artifacts. SaT corrects the same failure at its source: the on-policy rollout exposes these boundary inconsistencies to the loss, and dense solver corrections force the next-step map back to a spatially coherent field.</p>
+        </div>
+        <div class="result-figure">
+          <img src="./static/images/2d_paper_fields_mpp_b_vs_pde_s.webp" alt="2D predicted fields after 50 rollout steps: MPP-B and PDE-S.">
+          <div class="caption"><strong>Predicted 2D fields after 50 autoregressive rollout steps.</strong> MPP-B (left) and PDE-S (right) on Burgers2D and KF2D. The solver reference is shown at the center. MPP-B's SFT exhibits pronounced blocky artifacts that SaT-0 eliminates. PDE-S's Swin U-Net decoder already provides smoother SFT fields; SaT further sharpens the prediction toward the reference.</div>
+        </div>
+
+        <h3 class="title is-4">Solver Teachers Are More Reliable than Learned Teachers</h3>
+        <div class="content has-text-justified">
+          <p>OPD swaps the solver for a larger, fine-tuned PDE-FM as on-policy teacher. It closes the distribution gap but inherits the teacher's own approximation errors. On <strong>KF2D</strong>, OPD <em>degrades</em> DPOT-Ti relative to SFT (0.2316 &rarr; 0.4018) and PDE-S (1.0938 &rarr; 1.1566). Where OPD improves over SFT, the solver teacher still gives a lower cross-model RMSE (KS3D: OPD 0.3768 vs. SaT-.5 0.2211; DT3D: OPD 0.0398 vs. SaT-0 0.0304). Beyond accuracy, the solver teacher is also substantially cheaper: on KS3D, SaT-0 finishes training in <strong>~3.1&ndash;5.9 h</strong>, while OPD needs <strong>~33&ndash;37 h</strong> end-to-end (including ~14.5 h of teacher preparation), about <strong>6&ndash;11&times;</strong> the SaT-0 wall-clock time.</p>
+        </div>
+
+        <h3 class="title is-4">A Second Solver: Wall-Bounded Turbulent Channel Flow</h3>
+        <div class="content has-text-justified">
+          <p>TCF3D is turbulent channel flow at \(\mathrm{Re}_\tau=180\) on a \(64\times65\times64\) grid with no-slip walls. The teacher is <strong>PICT</strong>, a PyTorch finite-volume solver with an implicit pressure projection. It shares no component with Exponax, and SaT uses it through the same solver interface. A SaT variant gives the lowest velocity RMSE after 50 steps on <strong>all three backbones</strong>, and SaT-0 the lowest cross-model RMSE.</p>
+        </div>
+        <div class="model-table-wrapper numeric">
+          <table class="table is-fullwidth">
+            <thead>
+              <tr><th>Model</th><th>SFT</th><th>OPD</th><th>SaT-1</th><th>SaT-.5</th><th>SaT-0</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>DPOT-Ti</td><td>0.4431</td><td>0.5252</td><td>0.4162</td><td>0.4138</td><td><strong>0.4092</strong></td></tr>
+              <tr><td>MORPH-Ti</td><td>0.6402</td><td>0.5776</td><td>0.5253</td><td>0.5192</td><td><strong>0.5060</strong></td></tr>
+              <tr><td>P3D-S</td><td>21.4909</td><td>0.8161</td><td>0.1388</td><td><strong>0.0863</strong></td><td>0.1022</td></tr>
+              <tr><td>Mean &plusmn; std</td><td>7.5247 &plusmn; 9.8759</td><td>0.6396 &plusmn; 0.1266</td><td>0.3601 &plusmn; 0.1627</td><td>0.3398 &plusmn; 0.1843</td><td><strong>0.3391 &plusmn; 0.1721</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="result-figure">
+          <img src="./static/images/tcf3d_p3d_s_step50.webp" alt="TCF3D velocity magnitude after 50 rollout steps for the reference, SFT, OPD, SaT-1, SaT-.5 and SaT-0.">
+          <div class="caption"><strong>TCF3D, velocity magnitude at t = 50 (P3D-S).</strong> SFT has diverged and OPD loses the layered channel-flow profile. All three SaT variants keep the profile and the near-wall streaks; SaT-.5 and SaT-0 remain closest to the reference.</div>
+        </div>
+
+        <h3 class="title is-4">Full 3D Rollouts</h3>
+        <div class="content has-text-justified">
+          <p>Volumetric snapshots at \(t\in\{1,10,20,30,40,50\}\) (rows) for the solver reference, the pretrained backbone, SFT, OPD and SaT-0 (columns).</p>
+        </div>
+        <div id="rollouts">
+          <div class="buttons is-centered" role="group" aria-label="Rollout to display">
+            <button type="button" class="button is-small is-rounded is-dark" aria-pressed="true" data-src="./static/images/ns_velocity_3d_64_dpot_ti_traj02_temporal_steps_1_10_20_30_40_50.jpg" data-caption="DT3D, DPOT-Ti, 50-step autoregressive rollout.">DT3D &middot; DPOT-Ti</button>
+            <button type="button" class="button is-small is-rounded" aria-pressed="false" data-src="./static/images/ks_3d_64_dpot_ti_traj03_temporal_steps_1_10_20_30_40_50.jpg" data-caption="KS3D, DPOT-Ti, 50-step autoregressive rollout.">KS3D &middot; DPOT-Ti</button>
+            <button type="button" class="button is-small is-rounded" aria-pressed="false" data-src="./static/images/burgers_sc_3d_64_p3d_s_traj00_temporal_steps_1_10_20_30_40_50.jpg" data-caption="Burgers3D, P3D-S, 50-step autoregressive rollout.">Burgers3D &middot; P3D-S</button>
+            <button type="button" class="button is-small is-rounded" aria-pressed="false" data-src="./static/images/kolm_flow_3d_64_p3d_s_traj00_temporal_steps_1_10_20_30_40_50.jpg" data-caption="KF3D, P3D-S, 50-step autoregressive rollout.">KF3D &middot; P3D-S</button>
+            <button type="button" class="button is-small is-rounded" aria-pressed="false" data-src="./static/images/ks_3d_64_morph_ti_traj04_temporal_steps_1_10_20_30_40_50.jpg" data-caption="KS3D, MORPH-Ti, 50-step autoregressive rollout.">KS3D &middot; MORPH-Ti</button>
+            <button type="button" class="button is-small is-rounded" aria-pressed="false" data-src="./static/images/kolm_flow_3d_64_morph_ti_traj04_temporal_steps_1_10_20_30_40_50.jpg" data-caption="KF3D, MORPH-Ti, 50-step autoregressive rollout.">KF3D &middot; MORPH-Ti</button>
+          </div>
+          <div class="result-figure rollout-figure">
+            <img src="./static/images/ns_velocity_3d_64_dpot_ti_traj02_temporal_steps_1_10_20_30_40_50.jpg" alt="DT3D, DPOT-Ti, 50-step autoregressive rollout." loading="lazy">
+            <div class="caption">DT3D, DPOT-Ti, 50-step autoregressive rollout.</div>
+          </div>
+        </div>
+
+        <h3 class="title is-4">Limitations</h3>
+        <div class="content has-text-justified">
+          <p>SaT needs a reliable numerical solver at training time, and its targets are accurate only up to the governing equation and its discretization. The teacher's dynamics must remain valid at the states the student visits: on KS2D, coarsening the teacher from \(128^2\) to \(80^2\), where it diverges after 36 steps, raises the student's cross-model RMSE from 0.090 to 0.268. Equations that are known to be incomplete, complex geometries and unstructured meshes are not yet tested, and the efficiency of SaT depends on successful solver parallelization.</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider">
+
+<!-- CODE -->
+<section class="section" id="Code">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Code</h2>
+        <div class="content has-text-justified">
+          <p>The <a href="https://github.com/tum-pbs/Solver-as-Teacher">repository</a> covers <strong>SaT-0</strong>, the variant we recommend by default, on 3D Kolmogorov flow (KF3D): P3D-S as the student and Exponax as the teacher.</p>
+        </div>
+        <pre class="sat-code"><code>git clone https://github.com/tum-pbs/Solver-as-Teacher
+cd Solver-as-Teacher
+pip install -e '.[solver,models]'
+
+# evaluate the released weights
+sat-download-weights kf3d-sat0
+sat-download-data --subsets kf3d --splits test
+python examples/kolmogorov/evaluate.py examples/kolmogorov/kf3d_sat0.yaml \
+  --checkpoint Weights/released/p3d_s_kf3d_sat0.pt
+
+# or train them yourself
+sat-download-weights p3d                     # pretrained P3D-S
+sat-download-data --subsets kf3d             # KF3D data
+sat-train --config examples/kolmogorov/kf3d_sat0.yaml
+python examples/kolmogorov/evaluate.py examples/kolmogorov/kf3d_sat0.yaml</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider">
+
+<!-- BIBTEX -->
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@inproceedings{wei2026sat,
+  title     = {Solver-as-Teacher: Solver-Guided On-Policy Post-Training
+               Framework for {PDE} Foundation Models},
+  author    = {Hao Wei and Shangzhe Li and Nils Thuerey},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}</code></pre>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <p>Page template borrowed from <a href="https://nerfies.github.io/">Nerfies</a>, adapted from the <a href="https://ge.in.tum.de/">TUM Physics-based Simulation Group</a> ReViT page.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
