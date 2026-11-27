@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/Huggingface-Data%20%26%20Weights-FFD21E?logo=huggingface" alt="Data and weights on Hugging Face"/>
 </a>
 </p>
+<p align="center"><b>Project page:</b> <a href="https://tum-pbs.github.io/Solver-as-Teacher/">tum-pbs.github.io/Solver-as-Teacher</a></p>
 <img src="assets/images/fields_3d.png" alt="3D fields after 50 autoregressive rollout steps: pretrained, SFT, OPD, SaT-0 and reference"/>
 <p align="center"><em>Volumetric fields after 50 autoregressive rollout steps. SaT-0 stays close to the solver reference (Ref.).</em></p>
 
