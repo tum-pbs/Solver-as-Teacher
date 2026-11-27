@@ -1,0 +1,18 @@
+{
+  "p3d": {
+    "source_commit": null,
+    "upstream": null,
+    "runtime_paths": [
+      "."
+    ],
+    "license_files": [
+      "LICENSE.txt"
+    ],
+    "files": {
+      "__init__.py": "758a0957da8e83491eb872983b3474911cec0d8266662442a70959db851cd26b",
+      "output3d.py": "d602d62cd67f5ad85131fee3e0cacd46bcd251196763d65ded3f91793897df42",
+      "p3d.py": "c8b31a4c9470cebe5d0347fe3c87f38fff0c35748e5ab463640f2e76f5847572",
+      "pixelshuffle3D.py": "0ae3fe26e8c32965cf313fbe66484b6dda63c3822688279f01edd1c301f606a6"
+    }
+  }
+}

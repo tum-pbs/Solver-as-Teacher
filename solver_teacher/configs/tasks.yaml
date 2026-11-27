@@ -1,0 +1,10 @@
+kf3d:
+  solver_pde_type: phy_kolm_flow_3d
+  pde_class_idx: 16
+  num_channels: 3
+  pad_channels: 0
+  num_spatial_dims: 3
+  sample_size: 64
+  label: KF3D, 3D Kolmogorov flow in velocity formulation (Re~100, 64^3)
+  train_data_path: apebench-scraped/data/3d_phy_kolm_flow_3d__kolm3d_64_re100_train.npy
+  eval_data_path: apebench-scraped/data/3d_phy_kolm_flow_3d__kolm3d_64_re100_val.npy

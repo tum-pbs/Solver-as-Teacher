@@ -1,0 +1,50 @@
+# SaT-0: solver targets only (alpha = 0 in the paper)
+seed: 42
+phase: sat
+warmup_phase:
+  num_epochs: 40
+  rollout_horizon_max: 1
+  batch_size: 32
+  lr_scheduler_type: plateau
+num_epochs: 160
+batch_size: 6
+gradient_accumulation_steps: 8
+learning_rate: 0.001
+lr_scheduler_type: plateau
+warmup_ratio: 0.05
+max_grad_norm: 1.0
+mixed_precision: bf16
+gradient_checkpointing: true
+rollout_horizon_init: 1
+rollout_horizon_max: 50
+rollout_horizon_end_epoch: 120
+rollout_horizon_schedule: linear
+detach_rollout: false
+multistep_lookahead: 25
+multistep_decay: 0.9
+trajectory_decay: 0.9
+multistep_strategy: truncate
+loss_config:
+  mse:
+    weight: 1.0
+  sobolev:
+    weight: 0.5
+    order: 1
+eval_strategy: epoch
+eval_horizons:
+- 10
+- 30
+eval_metrics:
+- rmse
+- sobolev_h1
+- energy_spectrum
+logging_steps: 10
+save_steps: 200
+save_total_limit: 3
+report_to: none
+callbacks:
+- logging
+- checkpoint
+- nan_detection
+num_workers: 0
+frame_plot_every: -1

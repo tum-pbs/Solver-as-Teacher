@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg viewBox="0 0 512 512" role="img" aria-labelledby="sat-title sat-desc"
+     version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <title id="sat-title">Solver-as-Teacher logo mark</title>
+  <desc id="sat-desc">A PDE field with the solver-teacher's correct-dynamics curve and solver correction arrows guiding a drifting student rollout back onto the physical solution manifold.</desc>
+  <defs>
+    <linearGradient id="sat-teacher" x1="110" y1="0" x2="402" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#209CEE"/>
+      <stop offset="1" stop-color="#1a56db"/>
+    </linearGradient>
+  </defs>
+
+  <!-- PDE field domain -->
+  <rect x="72" y="72" width="368" height="368" rx="44"
+        fill="none" stroke="#1d405d" stroke-width="10"/>
+
+  <!-- Discretization grid -->
+  <g stroke="#9fb3c8" stroke-width="3" stroke-linecap="round" opacity="0.4">
+    <path d="M164 104 V408"/>
+    <path d="M256 104 V408"/>
+    <path d="M348 104 V408"/>
+    <path d="M104 164 H408"/>
+    <path d="M104 256 H408"/>
+    <path d="M104 348 H408"/>
+  </g>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Student autoregressive rollout: drifts off the manifold -->
+    <path d="M110 244 C150 250 178 268 206 286 C250 314 300 330 360 350"
+          stroke="#d95d39" stroke-width="9" stroke-dasharray="14 11"/>
+
+    <!-- Solver-teacher: correct physical dynamics -->
+    <path d="M110 244 C158 168 214 168 256 232 C298 296 354 296 402 220"
+          stroke="url(#sat-teacher)" stroke-width="11"/>
+
+    <!-- Solver correction arrows: branch student states back to the manifold -->
+    <g stroke="#1a56db" stroke-width="9">
+      <path d="M206 286 L214 210"/>
+      <path d="M222.0 229.0 L214 210 L202.2 226.9" stroke-width="8"/>
+      <path d="M286 326 L294 270"/>
+      <path d="M301.4 289.2 L294 270 L281.6 286.4" stroke-width="8"/>
+      <path d="M344 344 L352 290"/>
+      <path d="M359.3 309.3 L352 290 L339.5 306.3" stroke-width="8"/>
+    </g>
+  </g>
+
+  <!-- Student-visited states -->
+  <g fill="#1a3a5c">
+    <circle cx="110" cy="244" r="8"/>
+    <circle cx="206" cy="286" r="8"/>
+    <circle cx="286" cy="326" r="8"/>
+    <circle cx="344" cy="344" r="8"/>
+  </g>
+</svg>

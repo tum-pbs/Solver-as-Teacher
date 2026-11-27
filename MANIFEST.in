@@ -1,0 +1,7 @@
+recursive-include solver_teacher/configs *.yaml
+recursive-include solver_teacher/_vendor *.py LICENSE* *.json
+recursive-include examples *.py *.yaml *.md
+recursive-include docs *.md
+include THIRD_PARTY.md
+recursive-include scripts *.py
+recursive-include tests *.py

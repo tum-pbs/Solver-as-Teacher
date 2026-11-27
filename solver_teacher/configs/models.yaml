@@ -1,0 +1,20 @@
+p3d_s:
+  model_name: p3d
+  model_type: P3D-S
+  peft_strategy: full
+  peft_config:
+    r: 32
+    lora_alpha: 32
+    target_modules:
+    - qkv
+    lora_dropout: 0.05
+  model_config:
+    in_channels: 2
+    out_channels: 2
+    periodic: false
+  warmup_defaults:
+    model_checkpoint: Weights/pretrained/p3d/P3D-S/
+    num_epochs: 40
+    batch_size: 32
+    rollout_horizon_max: 1
+    lr_scheduler_type: plateau

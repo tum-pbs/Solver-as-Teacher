@@ -1,0 +1,5 @@
+solver_type: exponax
+solver_platform: gpu
+solver_backend: state_vectorization
+solver_bridge: auto
+solver_precision: float32

@@ -1,0 +1,32 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      # The README's install extras plus the test tools, so the P3D tests run too.
+      - run: python -m pip install -e '.[solver,models,dev,plots]'
+      - run: python -m pytest -q
+        env:
+          CUDA_VISIBLE_DEVICES: ''
+          JAX_PLATFORMS: cpu
+          OMP_NUM_THREADS: '1'
+      - run: python -m build
+      - name: Check wheel outside the checkout
+        run: |
+          python -m pip uninstall -y solver-as-teacher
+          python -m pip install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          sat-train --help
+          sat-evaluate --help
+          python -c "from solver_teacher.task_registry import load_task_registry; assert 'kf3d' in load_task_registry()"
+        env:
+          CUDA_VISIBLE_DEVICES: ''
+          JAX_PLATFORMS: cpu
+          OMP_NUM_THREADS: '1'

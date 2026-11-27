@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solver-as-teacher"
+version = "0.1.0"
+description = "Solver-as-Teacher (SaT): solver-guided on-policy post-training for PDE foundation models"
+readme = "README.md"
+license = "MIT AND Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY.md", "solver_teacher/_vendor/models/p3d/LICENSE.txt"]
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4,<3", "numpy>=1.26,<2", "PyYAML>=6", "accelerate>=0.30,<2", "tqdm>=4.63"]
+
+[project.optional-dependencies]
+solver = ["jax==0.4.35", "equinox==0.11.8", "exponax==0.2.0"]
+models = ["einops>=0.8", "timm>=1.0.12", "diffusers==0.34.0", "transformers==4.45.2", "peft==0.15.2", "safetensors>=0.4", "huggingface-hub>=0.27,<1"]
+plots = ["matplotlib>=3.8", "pandas>=2,<3", "seaborn>=0.13"]
+logging = ["tensorboard", "wandb"]
+dev = ["pytest>=8", "build", "ruff", "matplotlib>=3.8"]
+
+[project.scripts]
+sat-train = "solver_teacher.cli.train:main"
+sat-evaluate = "solver_teacher.cli.evaluate:main"
+sat-generate = "solver_teacher.cli.generate_apebench:main"
+sat-download-weights = "solver_teacher.cli.download_weights:main"
+sat-download-data = "solver_teacher.cli.download_hf_data:main"
+
+[tool.setuptools.packages.find]
+include = ["solver_teacher*"]
+exclude = ["solver_teacher._vendor*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+solver_teacher = ["configs/**/*.yaml", "configs/*.yaml", "_vendor/**/*.py", "_vendor/**/LICENSE*", "_vendor/manifest.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+exclude = ["solver_teacher/_vendor"]
+
+[tool.ruff.lint]
+# Newer ruff releases enable more rules by default; keep the checked set fixed.
+select = ["E4", "E7", "E9", "F"]

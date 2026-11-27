@@ -1,0 +1,116 @@
+# SaT-0 example: 3D Kolmogorov flow (KF3D, 64^3), P3D-S student.
+# Example setting: seed 24, cosine main schedule, batch 6,
+# best checkpoint chosen on validation RMSE over 50 steps.
+# Expected held-out test RMSE (5 trajectories, 50 steps): 0.1456. See README.md here.
+#
+#   sat-train --config examples/kolmogorov/kf3d_sat0.yaml
+#   python examples/kolmogorov/evaluate.py examples/kolmogorov/kf3d_sat0.yaml
+
+# Experiment
+task: kf3d
+seed: 24
+run_id: kf3d-sat0-cosine-s24
+
+# Student: pretrained PDE foundation model, full fine-tuning
+model_name: p3d
+model_type: P3D-S
+model_checkpoint: Weights/pretrained/p3d/P3D-S
+model_config:
+  in_channels: 3
+  out_channels: 3
+  periodic: false
+  sample_size: 64
+peft_strategy: full
+peft_config:
+  r: 32
+  lora_alpha: 32
+  target_modules:
+  - qkv
+  lora_dropout: 0.05
+pde_class_idx: 16
+
+# Teacher: Exponax, pinned to the solver settings that generated the data
+solver_type: exponax
+solver_pde_type: phy_kolm_flow_3d
+solver_config:
+  num_spatial_dims: 3
+  domain_extent: 6.283185307179586
+  num_points: 64
+  dt: 0.1
+  diffusivity: 0.01
+  injection_mode: 4
+  injection_scale: 1.0
+  drag: -0.1
+  num_substeps: 20
+  exponax_generation: 0.2.0
+solver_platform: gpu
+solver_workers: 1
+
+# Data (relative to dataset_root)
+dataset_root: Dataset
+train_data_path: apebench-scraped/data/3d_phy_kolm_flow_3d__kolm3d_64_re100_train.npy
+eval_data_path: apebench-scraped/data/3d_phy_kolm_flow_3d__kolm3d_64_re100_val.npy
+pad_channels: 0
+num_spatial_dims: 3
+dataset_unroll_steps: 5
+
+# Stage 1: SFT warm-up (single-step, K = 1)
+warmup_phase:
+  model_checkpoint: Weights/pretrained/p3d/P3D-S
+  num_epochs: 40
+  batch_size: 32
+  rollout_horizon_max: 1
+  lr_scheduler_type: plateau
+  learning_rate: 0.001
+  peft_strategy: full
+
+# Stage 2: SaT-0 (alpha = 0: solver targets only)
+phase: sat
+num_epochs: 160
+batch_size: 6
+gradient_accumulation_steps: 1
+learning_rate: 0.001
+lr_scheduler_type: cosine
+warmup_ratio: 0.05
+plateau_patience: 15
+plateau_factor: 0.5
+max_grad_norm: 1.0
+weight_decay: 0.0
+mixed_precision: bf16
+gradient_checkpointing: true
+sat_drop_last: true
+
+# Rollout horizon K and solver branching; symbols as in the paper
+rollout_horizon_init: 1
+rollout_horizon_max: 5  # K_max
+rollout_horizon_end_epoch: 120
+rollout_horizon_schedule: linear
+detach_rollout: false  # gradient through the student rollout; solver targets are always detached
+multistep_lookahead: 5  # m_max
+multistep_decay: 0.9  # lambda
+trajectory_decay: 0.9  # gamma
+multistep_strategy: truncate  # m_k = min(m_max, K - k)
+
+# Per-step composite loss
+loss_type: composite
+loss_config:
+  mse:
+    weight: 1.0  # beta_1
+  sobolev:
+    weight: 0.5  # beta_2
+    order: 1  # s
+
+# Validation and checkpoint selection
+eval_strategy: epoch
+eval_horizons:
+- 10
+- 50
+eval_metrics:
+- rmse
+- sobolev_h1
+- energy_spectrum
+save_best_metric: eval_50_rmse
+save_steps: 200
+save_total_limit: 3
+frame_plot_every: -1
+report_to: none
