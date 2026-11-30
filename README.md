@@ -8,11 +8,9 @@
 <a href="https://tum-pbs.github.io/Solver-as-Teacher/">
   <img src="https://img.shields.io/badge/Project-Page-1A56DB" alt="Project page"/>
 </a>
-<!-- TODO(before release): add the arXiv badge once the identifier is known.
-<a href="https://arxiv.org/abs/XXXX.XXXXX">
-  <img src="https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b?logo=arxiv" alt="Read on arXiv"/>
+<a href="https://arxiv.org/abs/2611.37497">
+  <img src="https://img.shields.io/badge/arXiv-2611.37497-b31b1b?logo=arxiv" alt="Read on arXiv"/>
 </a>
--->
 <a href="https://huggingface.co/datasets/thuerey-group/Solver-as-Teacher">
   <img src="https://img.shields.io/badge/Huggingface-Data%20%26%20Weights-FFD21E?logo=huggingface" alt="Data and weights on Hugging Face"/>
 </a>
